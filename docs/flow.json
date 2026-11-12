@@ -1,0 +1,794 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "MatrixTrail",
+  "category": "homology",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "search.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "queries",
+      "label": "Query proteins",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "database",
+      "label": "Targets",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Read and encode queries",
+      "detail": "Store 20 amino acids separately; encode other residues as unknowns and retain full sequences.",
+      "methods": [
+        "sequence_representation/alphabet/full_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "queries"
+      ],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            23,
+            23
+          ],
+          "snippet": "static const char *AA_ORDER = \"ARNDCQEGHILKMFPSTWYV\";"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "return p ? (uint8_t)(p - AA_ORDER) : 20;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            47,
+            47
+          ],
+          "snippet": "for (unsigned char c : line) if (!std::isspace(c)) cur.aa.push_back(aa_code(c));"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            294,
+            294
+          ],
+          "snippet": "vector<Protein> q=read_fasta(argv[1]);"
+        }
+      ]
+    },
+    {
+      "id": "alphabet",
+      "title": "Select the seed alphabet",
+      "detail": "Use 12 classes for 1,000–9,999 queries with >500,000 residues (selective mode); otherwise use 9.",
+      "methods": [
+        "sequence_representation/alphabet/reduced_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            108,
+            108
+          ],
+          "snippet": "0, 7, 2, 2, 1, 2, 2, 4, 5, 6, 6, 7, 6, 3, 10, 0, 0, 3, 3, 6, 255"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            111,
+            111
+          ],
+          "snippet": "0, 7, 9, 2, 1, 9, 2, 4, 5, 6, 8, 7, 8, 3, 10, 11, 11, 3, 3, 6, 255"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            135,
+            135
+          ],
+          "snippet": "uint8_t r = ACTIVE_RED[a];"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            295,
+            295
+          ],
+          "snippet": "size_t query_residues=0; for(auto &p:q)query_residues+=p.aa.size();"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            296,
+            296
+          ],
+          "snippet": "LARGE_MODE=q.size()>=1000 && q.size()<10000 && query_residues>500000;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            297,
+            297
+          ],
+          "snippet": "ACTIVE_RED=LARGE_MODE?RED_SELECTIVE:RED_DENSE;"
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "title": "Index spaced query seeds",
+      "detail": "Index 6 of 12 residues in 12 shapes (6 selective); require ≥3 classes and no unknowns.",
+      "methods": [
+        "seeding/exact_words/spaced_seed"
+      ],
+      "condition": null,
+      "drops": "unknown or low-diversity seeds",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "static constexpr int NSP = 12, W = 6, SPAN = 12;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            133,
+            133
+          ],
+          "snippet": "uint8_t a = s[pos + PAT[shape][z]];"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            134,
+            134
+          ],
+          "snippet": "if (a >= 20) return false;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            142,
+            142
+          ],
+          "snippet": "if (__builtin_popcount((unsigned)seen) < 3 || maxrun > 4) return false;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            143,
+            143
+          ],
+          "snippet": "out = (uint32_t)shape * SPACE + code;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            159,
+            159
+          ],
+          "snippet": "for (int pos=0; pos+SPAN<=n; ++pos) for (int sh=0; sh<ACTIVE_NSP; ++sh) {"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            163,
+            163
+          ],
+          "snippet": "next.push_back(head[key]);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            164,
+            164
+          ],
+          "snippet": "packed.push_back((qi<<16) | (uint32_t)pos);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            298,
+            298
+          ],
+          "snippet": "ACTIVE_NSP=LARGE_MODE?6:NSP;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            300,
+            300
+          ],
+          "snippet": "SeedIndex index(q);"
+        }
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Stream database batches",
+      "detail": "Read about 32 MiB of sequences and IDs per batch; search each target once using CPU threads.",
+      "methods": [
+        "search_strategy/pass_structure/single_pass"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "database"
+      ],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            76,
+            76
+          ],
+          "snippet": "for (unsigned char c : line) if (!std::isspace(c)) p.aa.push_back(aa_code(c));"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            302,
+            302
+          ],
+          "snippet": "FastaStream db(argv[2]);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            303,
+            303
+          ],
+          "snippet": "const size_t BATCH_BYTES=32u<<20;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            307,
+            307
+          ],
+          "snippet": "while(bytes<BATCH_BYTES && db.next(p)) {bytes+=p.aa.size()+p.id.size();batch.push_back(std::move(p));}"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            314,
+            314
+          ],
+          "snippet": "for(size_t i=0;i<batch.size();++i)search_target(batch[i],q,index,f);"
+        }
+      ]
+    },
+    {
+      "id": "match",
+      "title": "Match and score target seeds",
+      "detail": "Match indexed keys with ≤384 query occurrences; score six seed residues with BLOSUM62.",
+      "methods": [],
+      "condition": null,
+      "drops": "targets <12 aa or <2 seed hits",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            227,
+            227
+          ],
+          "snippet": "if (t.aa.size()<SPAN) return;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            231,
+            231
+          ],
+          "snippet": "for(int tp=0;tp+SPAN<=tn;++tp) for(int sh=0;sh<ACTIVE_NSP;++sh) {"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            233,
+            233
+          ],
+          "snippet": "if(!seed_code(t.aa,tp,sh,key))continue;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            234,
+            234
+          ],
+          "snippet": "if(idx.freq[key]>384)continue;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            235,
+            235
+          ],
+          "snippet": "for(int32_t x=idx.head[key];x>=0;x=idx.next[x]) {"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            240,
+            240
+          ],
+          "snippet": "sq += (qa<20 && ta<20)?B62[qa][ta]:-4;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            242,
+            242
+          ],
+          "snippet": "ev.push_back(Event{qi,tp-(int)qp,(uint8_t)sh,(int8_t)sq});"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            245,
+            245
+          ],
+          "snippet": "if(ev.size()<2)return;"
+        }
+      ]
+    },
+    {
+      "id": "cluster",
+      "title": "Cluster seed diagonals",
+      "detail": "Group diagonals within 24 of first; choose best seed; require ≥2 events or seed score ≥20 (29 selective).",
+      "methods": [],
+      "condition": null,
+      "drops": "ineligible seed clusters",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            246,
+            246
+          ],
+          "snippet": "std::sort(ev.begin(),ev.end(),event_less);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            249,
+            249
+          ],
+          "snippet": "size_t qe=a+1; while(qe<ev.size()&&ev[qe].q==ev[a].q)++qe;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            254,
+            254
+          ],
+          "snippet": "while(e<qe && ev[e].diag-ev[s].diag<=24) { mask|=(uint16_t)(1u<<ev[e].shape); ++e; }"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            256,
+            256
+          ],
+          "snippet": "for(size_t z=s+1;z<e;++z)if(ev[z].quality>maxqual){maxqual=ev[z].quality;qualdiag=ev[z].diag;}"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            257,
+            257
+          ],
+          "snippet": "if(e-s>=2 || maxqual>=(LARGE_MODE?29:20)) {"
+        }
+      ]
+    },
+    {
+      "id": "ungapped",
+      "title": "Select an ungapped segment",
+      "detail": "Scan each chosen diagonal for its best local score; keep the best per pair at ≥23 (25 selective).",
+      "methods": [
+        "prefilter/ungapped_filtering/ungapped_extension"
+      ],
+      "condition": null,
+      "drops": "pairs below the ungapped cutoff",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            186,
+            186
+          ],
+          "snippet": "int i0=std::max(0,-diag), i1=std::min((int)q.size(),(int)t.size()-diag);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            190,
+            190
+          ],
+          "snippet": "int v=(a<20 && b<20)?B62[a][b]:-4;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            191,
+            191
+          ],
+          "snippet": "run=std::max(0,run+v);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            192,
+            192
+          ],
+          "snippet": "best=std::max(best,run);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            259,
+            259
+          ],
+          "snippet": "int u=ungapped_score(queries[ev[a].q].aa,t.aa,d);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            261,
+            261
+          ],
+          "snippet": "if(u>bestug || (u==bestug && nshapes>bestshapes)) {"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            262,
+            262
+          ],
+          "snippet": "bestug=u;bestdiag=d;bestshapes=nshapes;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            267,
+            267
+          ],
+          "snippet": "if(bestug>=(LARGE_MODE?25:23)) {"
+        }
+      ]
+    },
+    {
+      "id": "align",
+      "title": "Run banded Smith-Waterman",
+      "detail": "BLOSUM62, gaps 11/1; half-band 64, or 48 if ≥2 shapes else 32 in selective mode; raw score ≥55.",
+      "methods": [
+        "gapped_alignment/matrix_dp/banded_local_dp",
+        "scoring_system/substitution_scoring/matrix_with_affine_gaps"
+      ],
+      "condition": null,
+      "drops": "pairs with raw score <55",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            202,
+            202
+          ],
+          "snippet": "int lo=std::max(1,i+diag-band), hi=std::min(n,i+diag+band);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            206,
+            206
+          ],
+          "snippet": "vert[j]=(int16_t)std::max((int)prev[j]-11,(int)vert[j]-1);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            207,
+            207
+          ],
+          "snippet": "horiz[j]=(int16_t)std::max((int)cur[j-1]-11,(int)horiz[j-1]-1);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            209,
+            209
+          ],
+          "snippet": "int sub=(a<20 && b<20)?B62[a][b]:-4;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            210,
+            210
+          ],
+          "snippet": "int h=std::max({0,(int)prev[j-1]+sub,(int)vert[j],(int)horiz[j]});"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            212,
+            212
+          ],
+          "snippet": "if (h>best) best=h;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            268,
+            268
+          ],
+          "snippet": "int band=LARGE_MODE?(bestshapes>=2?48:32):64;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            269,
+            270
+          ],
+          "snippet": "int raw=banded_sw(queries[ev[a].q].aa,t.aa,bestdiag,band);"
+        }
+      ]
+    },
+    {
+      "id": "adjust",
+      "title": "Adjust scores for ranking",
+      "detail": "Add 0.004 × min(ungapped score,150) and 0.03 × min(distinct shapes,12) to the raw score.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            260,
+            260
+          ],
+          "snippet": "int nshapes=__builtin_popcount((unsigned)mask);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            262,
+            262
+          ],
+          "snippet": "bestug=u;bestdiag=d;bestshapes=nshapes;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            274,
+            274
+          ],
+          "snippet": "double rank_raw=raw+0.004*std::min(bestug,150)+0.03*std::min(bestshapes,12);"
+        }
+      ]
+    },
+    {
+      "id": "statistics",
+      "title": "Convert scores to statistics",
+      "detail": "Compute B=(0.318 × adjusted score − ln(0.134))/ln(2); report E=2^−B without a search-space factor.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            275,
+            275
+          ],
+          "snippet": "float bits=(float)((0.318*rank_raw-std::log(0.134))/std::log(2.0));"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            276,
+            276
+          ],
+          "snippet": "double eval=std::pow(2.0,-bits);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            277,
+            277
+          ],
+          "snippet": "found.push_back({ev[a].q,Hit{t.id,bits,eval}});"
+        }
+      ]
+    },
+    {
+      "id": "prune",
+      "title": "Prune accumulated hits",
+      "detail": "After each batch, retain the 5,000 highest bitscores per query when its hit count exceeds 8,000.",
+      "methods": [],
+      "condition": "If a query has >8,000 hits",
+      "drops": "hits below the top 5,000",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            286,
+            286
+          ],
+          "snippet": "std::nth_element(v.begin(),v.begin()+keep,v.end(),[](const Hit&a,const Hit&b){return a.bits>b.bits;});"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            287,
+            287
+          ],
+          "snippet": "v.resize(keep);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            316,
+            316
+          ],
+          "snippet": "for(auto &lv:local)for(auto &x:lv)hits[x.first].push_back(std::move(x.second));"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            317,
+            317
+          ],
+          "snippet": "for(auto &v:hits)if(v.size()>8000)prune(v,5000);"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Rank and write unique hits",
+      "detail": "Keep 4,000 hits/query, sort by descending bitscore, then deduplicate targets; write query, target, E and B.",
+      "methods": [],
+      "condition": null,
+      "drops": "excess hits and repeated targets",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "search.cpp",
+          "lines": [
+            319,
+            319
+          ],
+          "snippet": "std::ofstream out(argv[3]);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            323,
+            323
+          ],
+          "snippet": "auto &v=hits[qi]; prune(v,4000);"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            325,
+            325
+          ],
+          "snippet": "if(a.bits!=b.bits)return a.bits>b.bits;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            326,
+            326
+          ],
+          "snippet": "return a.target<b.target;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            331,
+            331
+          ],
+          "snippet": "if(!emitted.insert(h.target).second)continue;"
+        },
+        {
+          "file": "search.cpp",
+          "lines": [
+            332,
+            332
+          ],
+          "snippet": "out<<q[qi].id<<'\\t'<<h.target<<'\\t'<<h.eval<<'\\t'<<h.bits<<'\\n';"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "alphabet"
+    ],
+    [
+      "index"
+    ],
+    [
+      "stream"
+    ],
+    [
+      "match"
+    ],
+    [
+      "cluster"
+    ],
+    [
+      "ungapped"
+    ],
+    [
+      "align"
+    ],
+    [
+      "adjust"
+    ],
+    [
+      "statistics"
+    ],
+    [
+      "prune"
+    ],
+    [
+      "report"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 10,
+      "label": "Repeat for each database batch"
+    }
+  ],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "hits",
+      "label": "Ranked hits",
+      "format": "TSV: query, target, E, B"
+    }
+  ]
+}

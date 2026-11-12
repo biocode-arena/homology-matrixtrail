@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Read and encode queries",
+    "Select the seed alphabet",
+    "Index spaced query seeds",
+    "Stream database batches",
+    "Match and score target seeds",
+    "Cluster seed diagonals",
+    "Select an ungapped segment",
+    "Run banded Smith-Waterman",
+    "Adjust scores for ranking",
+    "Convert scores to statistics",
+    "Prune accumulated hits",
+    "Rank and write unique hits"
+  ],
+  "tool": "MatrixTrail",
+  "category": "homology",
+  "ontology_task": "homology",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 30,
+  "tool_method_count": 7,
+  "ontology_outside_count": 0,
+  "ontology_alt": "MatrixTrail ranks 15 of 26 in homology (Combined 11.9, SOTA baseline 21.9). It uses 7 ontology methods; 0 are outside the reference library."
+}
