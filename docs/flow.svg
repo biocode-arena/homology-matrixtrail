@@ -62,7 +62,7 @@
 <g data-stage="cluster">
 <rect x="16" y="740" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="761.04" font-size="14" fill="#202c3a" font-weight="600">Cluster seed diagonals</text>
-<text x="28" y="781.32" font-size="12" fill="#56657a">Group diagonals within 24 of first; choose best seed; require ≥2</text>
+<text x="28" y="781.32" font-size="12" fill="#56657a">Group diagonals within 24 of the first; choose best seed; require ≥2</text>
 <text x="28" y="796.32" font-size="12" fill="#56657a">events or seed score ≥20 (29 selective).</text>
 <text x="28" y="810.96" font-size="11" fill="#56657a">Drops: ineligible seed clusters</text>
 </g>

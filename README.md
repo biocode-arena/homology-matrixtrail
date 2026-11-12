@@ -22,9 +22,12 @@ Rank 15 of 26 in the homology Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How MatrixTrail works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-It indexes query seeds under multiple spaced masks and rejects repetitive or overrepresented words.
-Target seed hits are grouped by query and nearby diagonals, screened with ungapped BLOSUM62 scores, and extended by banded affine-gap Smith-Waterman alignment.
-Ranked output uses an approximate bit-score transform with small tie-breaking terms and a cap of 4,000 candidate hits per query before target identifiers are deduplicated.
+- Indexes query seeds under multiple spaced masks, excluding repetitive or overrepresented words
+- Groups target seed hits by query and nearby diagonals
+- Screens candidates with ungapped BLOSUM62 scores
+- Extends candidates with banded affine-gap Smith-Waterman
+- Ranks hits with an approximate bit-score transform and small tie-breaking terms
+- Caps candidates at 4,000 hits per query before deduplicating target identifiers
 
 ## Design compared with established tools
 

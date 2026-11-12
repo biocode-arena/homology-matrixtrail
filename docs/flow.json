@@ -362,7 +362,7 @@
     {
       "id": "cluster",
       "title": "Cluster seed diagonals",
-      "detail": "Group diagonals within 24 of first; choose best seed; require ≥2 events or seed score ≥20 (29 selective).",
+      "detail": "Group diagonals within 24 of the first; choose best seed; require ≥2 events or seed score ≥20 (29 selective).",
       "methods": [],
       "condition": null,
       "drops": "ineligible seed clusters",
